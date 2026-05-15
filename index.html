@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>如厕身价计算器</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f1a;
+    --card: #1a1a2e;
+    --gold: #f0c040;
+    --gold-dark: #c49b20;
+    --text: #e0e0e0;
+    --text-dim: #9090a0;
+    --accent: #e84545;
+    --green: #4ecca3;
+    --radius: 16px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+    padding: 20px 16px 100px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 10px 0;
+  }
+  .header .icon { font-size: 42px; }
+  .header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--gold), #ffe08a);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header .tagline {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  .card-title {
+    font-size: 13px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+  }
+
+  /* Salary Input */
+  .salary-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .salary-input-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 0 14px;
+    border: 2px solid transparent;
+    transition: border-color 0.2s;
+  }
+  .salary-input-wrap:focus-within {
+    border-color: var(--gold);
+  }
+  .salary-input-wrap .currency {
+    font-size: 20px;
+    color: var(--gold);
+    margin-right: 4px;
+  }
+  .salary-input-wrap input {
+    flex: 1;
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 22px;
+    font-weight: 600;
+    padding: 12px 0;
+    outline: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .salary-input-wrap .unit {
+    color: var(--text-dim);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .mode-toggle {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .mode-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .mode-btn.active {
+    background: rgba(240, 192, 64, 0.15);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Rate display */
+  .rate-display {
+    text-align: center;
+    margin-top: 8px;
+  }
+  .rate-label {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .rate-value {
+    font-size: 18px;
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .rate-value span { font-size: 13px; }
+
+  /* Timer & Earnings */
+  .main-display {
+    text-align: center;
+    padding: 24px 20px;
+  }
+  .timer-label {
+    font-size: 13px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .timer {
+    font-size: 48px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    letter-spacing: 2px;
+  }
+  .timer.running { color: var(--green); }
+
+  .earnings {
+    margin-top: 16px;
+  }
+  .earnings-label {
+    font-size: 13px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .earnings-value {
+    font-size: 52px;
+    font-weight: 800;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+    font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    word-break: break-all;
+  }
+  .earnings-value.running {
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  .earnings-value .decimal {
+    font-size: 32px;
+    font-weight: 600;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+
+  @keyframes coinDrop {
+    0% { transform: translateY(-20px); opacity: 0; }
+    50% { opacity: 1; }
+    100% { transform: translateY(0); opacity: 0.5; }
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+  .btn {
+    border: none;
+    border-radius: 50%;
+    width: 64px;
+    height: 64px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn:active { transform: scale(0.93); }
+  .btn-start {
+    background: var(--green);
+    color: #000;
+    box-shadow: 0 4px 20px rgba(78, 204, 163, 0.3);
+  }
+  .btn-pause {
+    background: var(--gold);
+    color: #000;
+    box-shadow: 0 4px 20px rgba(240, 192, 64, 0.3);
+  }
+  .btn-reset {
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+
+  /* Summary */
+  .summary { display: none; }
+  .summary.show { display: block; }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .label { color: var(--text-dim); font-size: 14px; }
+  .summary-row .value { font-weight: 600; font-size: 14px; }
+  .summary-row .value.gold { color: var(--gold); }
+
+  .comment {
+    margin-top: 12px;
+    padding: 12px 16px;
+    background: rgba(240, 192, 64, 0.08);
+    border-radius: 12px;
+    font-size: 14px;
+    color: var(--gold);
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  /* History */
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .clear-btn {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .clear-btn:active { background: rgba(255,255,255,0.05); }
+
+  .stats-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-item {
+    flex: 1;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  .history-list { max-height: 280px; overflow-y: auto; }
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .history-item .time { font-size: 12px; color: var(--text-dim); }
+  .history-item .duration { font-size: 13px; }
+  .history-item .amount { font-size: 14px; font-weight: 600; color: var(--gold); }
+  .history-empty { text-align: center; color: var(--text-dim); font-size: 14px; padding: 40px 0; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--green);
+    color: #000;
+    padding: 10px 24px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="icon">🚽</div>
+    <h1>如厕身价计算器</h1>
+    <p class="tagline">带薪拉屎，每一秒都在赚钱</p>
+  </div>
+
+  <!-- Salary Card -->
+  <div class="card">
+    <div class="card-title">💼 我的身价</div>
+    <div class="salary-row">
+      <div class="salary-input-wrap">
+        <span class="currency">¥</span>
+        <input type="number" id="salaryInput" placeholder="输入月薪" inputmode="numeric">
+        <span class="unit">/ 月</span>
+      </div>
+    </div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" data-mode="work">工作日制 (22天·8h)</button>
+      <button class="mode-btn" data-mode="all">全天制 (30天·24h)</button>
+    </div>
+    <div class="rate-display">
+      <div class="rate-label">每秒身价</div>
+      <div class="rate-value" id="rateDisplay">¥0.0000 <span>/秒</span></div>
+    </div>
+  </div>
+
+  <!-- Main Display -->
+  <div class="card main-display">
+    <div class="timer-label">⏱ 已挣时长</div>
+    <div class="timer" id="timerDisplay">00:00</div>
+    <div class="earnings">
+      <div class="earnings-label">💰 累计收益</div>
+      <div class="earnings-value" id="earningsDisplay">¥0.0000</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn btn-reset" id="btnReset" title="重置">↺</button>
+    <button class="btn btn-start" id="btnStart" title="开始">▶</button>
+    <button class="btn btn-pause" id="btnPause" title="暂停" style="display:none;">⏸</button>
+  </div>
+
+  <!-- Session Summary -->
+  <div class="card summary" id="summaryCard">
+    <div class="card-title">📋 本次战果</div>
+    <div class="summary-row">
+      <span class="label">时长</span>
+      <span class="value" id="summaryDuration">--</span>
+    </div>
+    <div class="summary-row">
+      <span class="label">收益</span>
+      <span class="value gold" id="summaryAmount">--</span>
+    </div>
+    <div class="comment" id="commentText"></div>
+  </div>
+
+  <!-- History -->
+  <div class="card">
+    <div class="history-header">
+      <div class="card-title" style="margin-bottom:0;">📊 历史记录</div>
+      <button class="clear-btn" id="btnClear">清空</button>
+    </div>
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-value" id="statToday">¥0.00</div>
+        <div class="stat-label">今日收益</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="statMonth">¥0.00</div>
+        <div class="stat-label">本月收益</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="statCount">0</div>
+        <div class="stat-label">本月次数</div>
+      </div>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">暂无记录，快去带薪拉屎吧 💩</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'toilet_calc_data';
+
+  // DOM
+  const $salary = document.getElementById('salaryInput');
+  const $rate = document.getElementById('rateDisplay');
+  const $timer = document.getElementById('timerDisplay');
+  const $earnings = document.getElementById('earningsDisplay');
+  const $btnStart = document.getElementById('btnStart');
+  const $btnPause = document.getElementById('btnPause');
+  const $btnReset = document.getElementById('btnReset');
+  const $summary = document.getElementById('summaryCard');
+  const $summaryDur = document.getElementById('summaryDuration');
+  const $summaryAmt = document.getElementById('summaryAmount');
+  const $comment = document.getElementById('commentText');
+  const $historyList = document.getElementById('historyList');
+  const $statToday = document.getElementById('statToday');
+  const $statMonth = document.getElementById('statMonth');
+  const $statCount = document.getElementById('statCount');
+  const $toast = document.getElementById('toast');
+  const $modeBtns = document.querySelectorAll('.mode-btn');
+  const $btnClear = document.getElementById('btnClear');
+
+  // State
+  let mode = 'work'; // 'work' | 'all'
+  let timerInterval = null;
+  let startTime = null;
+  let elapsedBeforePause = 0; // ms elapsed before current pause
+  let isRunning = false;
+
+  // Load persisted data
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : { salary: 15000, mode: 'work', records: [] };
+    } catch { return { salary: 15000, mode: 'work', records: [] }; }
+  }
+
+  function saveData(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
+  }
+
+  let appData = loadData();
+  mode = appData.mode || 'work';
+
+  // Per-second rate
+  function calcRate(salary, m) {
+    if (!salary || salary <= 0) return 0;
+    if (m === 'all') return salary / 30 / 24 / 3600;
+    return salary / 22 / 8 / 3600;
+  }
+
+  function formatMoney(val) {
+    return val.toFixed(4);
+  }
+
+  function formatDuration(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const min = Math.floor(totalSec / 60);
+    const sec = totalSec % 60;
+    return String(min).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+  }
+
+  function formatDurationFull(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const min = Math.floor(totalSec / 60);
+    const sec = totalSec % 60;
+    if (min > 0) return min + '分' + sec + '秒';
+    return sec + '秒';
+  }
+
+  function updateRate() {
+    const salary = parseFloat($salary.value) || 0;
+    const rate = calcRate(salary, mode);
+    $rate.innerHTML = '¥' + formatMoney(rate) + ' <span>/秒</span>';
+    return { salary, rate };
+  }
+
+  function updateEarnings(forceMs) {
+    const { rate } = updateRate();
+    let ms = forceMs !== undefined ? forceMs : (isRunning ? Date.now() - startTime + elapsedBeforePause : elapsedBeforePause);
+    const earned = rate * (ms / 1000);
+    const [intPart, decPart] = formatMoney(earned).split('.');
+    $earnings.innerHTML = '¥' + intPart + '.<span class="decimal">' + decPart + '</span>';
+    return earned;
+  }
+
+  function updateTimer(forceMs) {
+    let ms = forceMs !== undefined ? forceMs : (isRunning ? Date.now() - startTime + elapsedBeforePause : elapsedBeforePause);
+    $timer.textContent = formatDuration(ms);
+  }
+
+  function tick() {
+    const ms = Date.now() - startTime + elapsedBeforePause;
+    updateTimer(ms);
+    updateEarnings(ms);
+  }
+
+  function setRunningUI(running) {
+    isRunning = running;
+    $btnStart.style.display = running ? 'none' : '';
+    $btnPause.style.display = running ? '' : 'none';
+    $timer.classList.toggle('running', running);
+    $earnings.classList.toggle('running', running);
+  }
+
+  // Comments
+  function getComment(earned) {
+    const comments = [
+      { max: 0.01, text: '刚坐下就结束了？这也太快了吧…' },
+      { max: 0.05, text: '速战速决，公司血赚！' },
+      { max: 0.2, text: '一次标准的带薪摸鱼，不亏。' },
+      { max: 0.5, text: '小赚一笔，可以加个蛋了 🥚' },
+      { max: 1, text: '一杯奶茶到手，舒坦！🧋' },
+      { max: 2, text: '今天的交通费报销了 🚇' },
+      { max: 5, text: '一顿午饭钱挣回来了！🍱' },
+      { max: 10, text: '带薪拉屎模范标兵！老板血亏 🏆' },
+      { max: 20, text: '如厕刺客！公司股价因你而跌 📉' },
+      { max: 50, text: '你在厕所里买下了一只基金 💰' },
+      { max: Infinity, text: '厕所首富！建议直接退休 🚀👑' },
+    ];
+    return comments.find(c => earned < c.max)?.text || comments[comments.length - 1].text;
+  }
+
+  // Start
+  function handleStart() {
+    const { salary } = updateRate();
+    if (!salary || salary <= 0) {
+      showToast('请先输入月薪');
+      $salary.focus();
+      return;
+    }
+    appData.salary = salary;
+    appData.mode = mode;
+    saveData(appData);
+    startTime = Date.now();
+    setRunningUI(true);
+    $summary.classList.remove('show');
+    timerInterval = setInterval(tick, 100);
+  }
+
+  // Pause / Stop
+  function handlePause() {
+    if (!isRunning) return;
+    clearInterval(timerInterval);
+    timerInterval = null;
+    elapsedBeforePause += Date.now() - startTime;
+    setRunningUI(false);
+    updateTimer(elapsedBeforePause);
+    updateEarnings(elapsedBeforePause);
+  }
+
+  // Reset / Finish
+  function handleReset() {
+    if (isRunning) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      elapsedBeforePause += Date.now() - startTime;
+    }
+    if (elapsedBeforePause > 0) {
+      showSummary(elapsedBeforePause);
+    }
+    setRunningUI(false);
+    startTime = null;
+    elapsedBeforePause = 0;
+    $timer.textContent = '00:00';
+    $earnings.innerHTML = '¥0.<span class="decimal">0000</span>';
+    $timer.classList.remove('running');
+  }
+
+  // Save record & show summary
+  function showSummary(ms) {
+    const { rate } = updateRate();
+    const earned = rate * (ms / 1000);
+    $summaryDur.textContent = formatDurationFull(ms);
+    $summaryAmt.textContent = '¥' + earned.toFixed(4);
+    $comment.textContent = getComment(earned);
+    $summary.classList.add('show');
+
+    // Save record
+    const record = {
+      time: Date.now(),
+      duration: ms,
+      amount: earned,
+    };
+    appData.records.unshift(record);
+    // Keep max 100 records
+    if (appData.records.length > 100) appData.records = appData.records.slice(0, 100);
+    saveData(appData);
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const records = appData.records || [];
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+
+    let todayTotal = 0, monthTotal = 0, monthCount = 0;
+
+    records.forEach(r => {
+      if (r.time >= monthStart) {
+        monthTotal += r.amount;
+        monthCount++;
+        if (r.time >= todayStart) todayTotal += r.amount;
+      }
+    });
+
+    $statToday.textContent = '¥' + todayTotal.toFixed(2);
+    $statMonth.textContent = '¥' + monthTotal.toFixed(2);
+    $statCount.textContent = monthCount;
+
+    if (records.length === 0) {
+      $historyList.innerHTML = '<div class="history-empty">暂无记录，快去带薪拉屎吧 💩</div>';
+      return;
+    }
+
+    $historyList.innerHTML = records.map(r => {
+      const d = new Date(r.time);
+      const timeStr = d.getMonth() + 1 + '/' + d.getDate() + ' ' +
+        String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      return `
+        <div class="history-item">
+          <span class="time">${timeStr}</span>
+          <span class="duration">${formatDurationFull(r.duration)}</span>
+          <span class="amount">¥${r.amount.toFixed(4)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function showToast(msg) {
+    $toast.textContent = msg;
+    $toast.classList.add('show');
+    setTimeout(() => $toast.classList.remove('show'), 2000);
+  }
+
+  // Event bindings
+  $btnStart.addEventListener('click', handleStart);
+  $btnPause.addEventListener('click', handlePause);
+  $btnReset.addEventListener('click', handleReset);
+
+  $salary.addEventListener('input', updateRate);
+  $salary.addEventListener('change', () => {
+    appData.salary = parseFloat($salary.value) || 15000;
+    saveData(appData);
+  });
+
+  $modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (isRunning) return; // prevent mode switch while running
+      mode = btn.dataset.mode;
+      $modeBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      appData.mode = mode;
+      saveData(appData);
+      updateRate();
+    });
+  });
+
+  $btnClear.addEventListener('click', () => {
+    if (isRunning) return;
+    if (confirm('确定要清空所有历史记录吗？')) {
+      appData.records = [];
+      saveData(appData);
+      renderHistory();
+      showToast('记录已清空');
+    }
+  });
+
+  // Init
+  $salary.value = appData.salary || 15000;
+  mode = appData.mode || 'work';
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  updateRate();
+  renderHistory();
+})();
+</script>
+</body>
+</html>
